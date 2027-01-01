@@ -1,3 +1,10 @@
+/** Today as the person's own calendar shows it, in the form a date field wants. Only right in the browser. */
+export function localToday(): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 /** Formats a calendar day ("2027-01-31") without moving it into another time zone. */
 export function formatDay(day: string): string {
   return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));

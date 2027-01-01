@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { FormMessage, SelectField, TextAreaField, TextField, buttonStyles, cardStyles } from "@/components/ui";
 import { useFormAction, type FormState } from "@/components/use-form-action";
+import { localToday } from "@/lib/format";
 import { STAGES, STAGE_LABELS, WORK_MODES, WORK_MODE_LABELS, type Stage } from "@/lib/stages";
 import type { ApplicationInput } from "@/lib/validation";
 
@@ -11,16 +12,11 @@ interface Props {
   action: (state: FormState, data: FormData) => Promise<FormState>;
   application?: ApplicationInput;
   companies: string[];
+  /** Where "Cancel" leads. */
+  back?: string;
 }
 
-/** Today as the person's own calendar shows it, in the form a date field wants. */
-function localToday(): string {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
-export function ApplicationForm({ action, application, companies }: Props) {
+export function ApplicationForm({ action, application, companies, back = "/applications" }: Props) {
   const { state, pending, form } = useFormAction(action);
   const errors = state.errors ?? {};
   const [appliedOn, setAppliedOn] = useState(application?.appliedOn ?? "");
@@ -135,7 +131,7 @@ export function ApplicationForm({ action, application, companies }: Props) {
         <button className={buttonStyles.primary} aria-disabled={pending}>
           {pending ? "Saving…" : application ? "Save changes" : "Add application"}
         </button>
-        <Link href="/applications" className={buttonStyles.secondary}>
+        <Link href={back} className={buttonStyles.secondary}>
           Cancel
         </Link>
       </div>

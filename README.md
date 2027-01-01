@@ -13,6 +13,7 @@ Job searches live in spreadsheets, inboxes and calendars. Follow-ups are missed,
 - **Accounts**: email and password, encrypted HTTP-only session cookies, and limits on password guessing.
 - **Applications**: role, company, stage, source, listing link, location, work arrangement, yearly salary range, date applied and notes.
 - **Stage history**: every move through the pipeline is recorded with its time.
+- **Board**: a column for each stage. Drag a card, or use its Move button from the keyboard or with single taps.
 - **List**: most recently changed first, filtered by stage.
 - **Responsive**: works from 320 pixels wide, in light and dark themes that follow the system setting.
 

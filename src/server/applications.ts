@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, lte, sql } from "drizzle-orm";
 import { STAGES, type Stage } from "@/lib/stages";
 import type { ApplicationInput } from "@/lib/validation";
 import { getDb, type Database } from "./db/client";
@@ -12,6 +12,9 @@ import { applications, companies, stageEvents } from "./db/schema";
  */
 
 export const PAGE_SIZE = 50;
+
+/** The most cards the board shows in one column. */
+export const COLUMN_SIZE = 50;
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
@@ -31,6 +34,11 @@ async function companyIdFor(tx: Transaction, userId: string, name: string): Prom
     .from(companies)
     .where(and(eq(companies.userId, userId), eq(sql`lower(${companies.name})`, sql`lower(${name})`)));
   return existing.id;
+}
+
+async function recordMove(tx: Transaction, userId: string, applicationId: string, fromStage: Stage, toStage: Stage) {
+  // clock_timestamp: now() is when the transaction began, which can be before a move it waited for.
+  await tx.insert(stageEvents).values({ userId, applicationId, fromStage, toStage, at: sql`clock_timestamp()` });
 }
 
 export async function createApplication(userId: string, input: ApplicationInput): Promise<string> {
@@ -61,11 +69,33 @@ export async function updateApplication(userId: string, id: string, input: Appli
       .set({ ...fields, companyId, updatedAt: sql`now()` })
       .where(owned(userId, id));
     if (before.stage !== fields.stage) {
-      await tx
-        .insert(stageEvents)
-        // clock_timestamp: now() is when the transaction began, which can be before a move it waited for.
-        .values({ userId, applicationId: id, fromStage: before.stage, toStage: fields.stage, at: sql`clock_timestamp()` });
+      await recordMove(tx, userId, id, before.stage, fields.stage);
     }
+    return true;
+  });
+}
+
+/**
+ * Moves the application to another stage, whatever stage it was in. An empty
+ * date applied becomes `today` when it moves to "applied". Moving it to the
+ * stage it is in changes nothing. False when it does not exist.
+ */
+export async function moveApplication(userId: string, id: string, stage: Stage, today: string): Promise<boolean> {
+  const db = await getDb();
+  return db.transaction(async (tx) => {
+    const [before] = await tx
+      .select({ stage: applications.stage, appliedOn: applications.appliedOn })
+      .from(applications)
+      .where(owned(userId, id))
+      .for("update");
+    if (!before) return false;
+    if (before.stage === stage) return true;
+    const appliedOn = before.appliedOn ?? (stage === "applied" ? today : null);
+    await tx
+      .update(applications)
+      .set({ stage, appliedOn, updatedAt: sql`now()` })
+      .where(owned(userId, id));
+    await recordMove(tx, userId, id, before.stage, stage);
     return true;
   });
 }
@@ -115,6 +145,40 @@ export async function listApplications(userId: string, options: { stage?: Stage;
     .orderBy(desc(applications.updatedAt), desc(applications.id))
     .limit(PAGE_SIZE)
     .offset((page - 1) * PAGE_SIZE);
+}
+
+/** The cards of the board: the most recently changed applications of every stage, in that order. */
+export async function listBoard(userId: string, perStage = COLUMN_SIZE) {
+  const db = await getDb();
+  const ranked = db
+    .select({
+      id: applications.id,
+      companyId: applications.companyId,
+      role: applications.role,
+      stage: applications.stage,
+      location: applications.location,
+      appliedOn: applications.appliedOn,
+      updatedAt: applications.updatedAt,
+      rank: sql<number>`row_number() over (
+        partition by ${applications.stage} order by ${applications.updatedAt} desc, ${applications.id} desc
+      )`.as("rank"),
+    })
+    .from(applications)
+    .where(eq(applications.userId, userId))
+    .as("ranked");
+  return db
+    .select({
+      id: ranked.id,
+      role: ranked.role,
+      company: companies.name,
+      stage: ranked.stage,
+      location: ranked.location,
+      appliedOn: ranked.appliedOn,
+    })
+    .from(ranked)
+    .innerJoin(companies, eq(companies.id, ranked.companyId))
+    .where(lte(ranked.rank, perStage))
+    .orderBy(desc(ranked.updatedAt), desc(ranked.id));
 }
 
 export async function countByStage(userId: string): Promise<Record<Stage, number>> {

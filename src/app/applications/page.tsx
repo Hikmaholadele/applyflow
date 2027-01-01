@@ -5,6 +5,7 @@ import { formatDay, formatSalary } from "@/lib/format";
 import { STAGES, STAGE_LABELS, WORK_MODE_LABELS, isStage, type Stage } from "@/lib/stages";
 import { PAGE_SIZE, countByStage, listApplications } from "@/server/applications";
 import { requireUser } from "@/server/auth";
+import { ApplicationsHeader, NoApplications } from "./header";
 
 export const metadata: Metadata = { title: "Applications" };
 
@@ -35,18 +36,10 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Applications</h1>
-        <Link href="/applications/new" className={buttonStyles.primary}>
-          Add application
-        </Link>
-      </div>
+      <ApplicationsHeader view="list" />
 
       {all === 0 ? (
-        <div className={`${cardStyles} px-6 py-12 text-center`}>
-          <h2 className="text-lg font-semibold">No applications yet</h2>
-          <p className="mt-2 text-muted">Add the first one, even if you are still preparing it.</p>
-        </div>
+        <NoApplications />
       ) : (
         <>
           <nav aria-label="Filter by stage" className="mb-4">

@@ -91,3 +91,5 @@ export function fieldErrors(error: z.ZodError): FieldErrors {
 }
 
 export const isUuid = (value: unknown): value is string => z.uuid().safeParse(value).success;
+
+export const isCalendarDay = (value: unknown): value is string => z.iso.date().safeParse(value).success;
