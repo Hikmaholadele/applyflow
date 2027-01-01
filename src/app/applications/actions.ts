@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { FormState } from "@/components/use-form-action";
-import { applicationSchema, fieldErrors, isUuid } from "@/lib/validation";
-import { createApplication, deleteApplication, updateApplication } from "@/server/applications";
+import { isStage } from "@/lib/stages";
+import { applicationSchema, fieldErrors, isCalendarDay, isUuid } from "@/lib/validation";
+import { createApplication, deleteApplication, moveApplication, updateApplication } from "@/server/applications";
 import { requireUser } from "@/server/auth";
+import { viewUrl } from "./view-url";
 
 const CHECK_FIELDS = "Some fields need a correction.";
 const GONE = "This application no longer exists. It may have been deleted in another tab.";
@@ -19,19 +21,29 @@ export async function createAction(_: FormState, data: FormData): Promise<FormSt
   redirect(`/applications/${id}`);
 }
 
-export async function updateAction(id: string, _: FormState, data: FormData): Promise<FormState> {
+export async function updateAction(id: string, from: string | undefined, _: FormState, data: FormData): Promise<FormState> {
   const user = await requireUser();
   const parsed = applicationSchema.safeParse(Object.fromEntries(data));
   if (!parsed.success) return { errors: fieldErrors(parsed.error), message: CHECK_FIELDS };
   if (!isUuid(id) || !(await updateApplication(user.id, id, parsed.data))) return { message: GONE };
   revalidatePath("/applications", "layout");
-  redirect("/applications");
+  redirect(viewUrl(from));
 }
 
-export async function deleteAction(id: string): Promise<void> {
+/** Moves a card of the board. Returns what went wrong, if anything did. */
+export async function moveAction(id: string, stage: string, today: string): Promise<string | undefined> {
+  const user = await requireUser();
+  if (!isStage(stage) || !isCalendarDay(today)) return "That move is not possible.";
+  const moved = isUuid(id) && (await moveApplication(user.id, id, stage, today));
+  // Also when it is gone, so that the board stops showing it.
+  revalidatePath("/applications", "layout");
+  return moved ? undefined : GONE;
+}
+
+export async function deleteAction(id: string, from: string | undefined): Promise<void> {
   const user = await requireUser();
   // Already gone is as good as deleted.
   if (isUuid(id)) await deleteApplication(user.id, id);
   revalidatePath("/applications", "layout");
-  redirect("/applications");
+  redirect(viewUrl(from));
 }

@@ -8,13 +8,16 @@ import { companyNames, getApplication } from "@/server/applications";
 import { requireUser } from "@/server/auth";
 import { deleteAction, updateAction } from "../actions";
 import { ApplicationForm } from "../application-form";
+import { viewUrl } from "../view-url";
 import { DeleteButton } from "./delete-button";
 
 export const metadata: Metadata = { title: "Application" };
 
-export default async function ApplicationPage({ params }: PageProps<"/applications/[id]">) {
+export default async function ApplicationPage({ params, searchParams }: PageProps<"/applications/[id]">) {
   const user = await requireUser();
   const { id } = await params;
+  const back = viewUrl((await searchParams).from);
+  const from = back === "/applications/board" ? "board" : undefined;
   const application = isUuid(id) ? await getApplication(user.id, id) : null;
   if (!application) notFound();
   const { history } = application;
@@ -40,9 +43,10 @@ export default async function ApplicationPage({ params }: PageProps<"/applicatio
       </div>
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_16rem]">
         <ApplicationForm
-          action={updateAction.bind(null, id)}
+          action={updateAction.bind(null, id, from)}
           application={application}
           companies={await companyNames(user.id)}
+          back={back}
         />
         <div className="space-y-6">
           <section aria-labelledby="history" className={`${cardStyles} p-4`}>
@@ -60,7 +64,7 @@ export default async function ApplicationPage({ params }: PageProps<"/applicatio
               ))}
             </ol>
           </section>
-          <DeleteButton action={deleteAction.bind(null, id)} />
+          <DeleteButton action={deleteAction.bind(null, id, from)} />
         </div>
       </div>
     </>

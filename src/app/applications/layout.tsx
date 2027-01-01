@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-2">
+        <div className="mx-auto flex max-w-5xl in-[body:has([data-wide])]:max-w-none items-center justify-between gap-4 px-4 py-2">
           <Link href="/applications" className="font-semibold">
             ApplyFlow
           </Link>
@@ -24,7 +24,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           </form>
         </div>
       </header>
-      <main id="main" tabIndex={-1} className="mx-auto max-w-5xl px-4 py-6 outline-none">
+      <main id="main" tabIndex={-1} className="mx-auto max-w-5xl in-[body:has([data-wide])]:max-w-none px-4 py-6 outline-none">
         {children}
       </main>
     </>

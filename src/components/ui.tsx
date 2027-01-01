@@ -124,10 +124,14 @@ const STAGE_DOTS: Record<Stage, string> = {
   withdrawn: "bg-stone-400",
 };
 
+export function StageDot({ stage }: { stage: Stage }) {
+  return <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${STAGE_DOTS[stage]}`} />;
+}
+
 export function StageBadge({ stage }: { stage: Stage }) {
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-0.5 text-sm whitespace-nowrap">
-      <span aria-hidden="true" className={`size-2 rounded-full ${STAGE_DOTS[stage]}`} />
+      <StageDot stage={stage} />
       {STAGE_LABELS[stage]}
     </span>
   );

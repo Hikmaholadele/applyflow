@@ -9,6 +9,8 @@ import {
   deleteApplication,
   getApplication,
   listApplications,
+  listBoard,
+  moveApplication,
   updateApplication,
 } from "./applications";
 import { getDb } from "./db/client";
@@ -113,6 +115,48 @@ describe("listing", () => {
   });
 });
 
+describe("board", () => {
+  const today = "2027-01-31";
+
+  it("moves a card, records it and puts it first", async () => {
+    const first = await createApplication(ada, input({ role: "First", notes: "Kept" }));
+    await createApplication(ada, input({ role: "Second", stage: "offer" }));
+    expect(await moveApplication(ada, first, "offer", today)).toBe(true);
+    expect((await listBoard(ada)).map((c) => [c.role, c.stage])).toEqual([
+      ["First", "offer"],
+      ["Second", "offer"],
+    ]);
+    const application = await getApplication(ada, first);
+    expect(application).toMatchObject({ notes: "Kept", appliedOn: null });
+    expect(application?.history.map((e) => [e.from, e.to])).toEqual([
+      ["preparing", "offer"],
+      [null, "preparing"],
+    ]);
+  });
+
+  it("fills in the date applied, but never replaces one", async () => {
+    const without = await createApplication(ada, input());
+    const withDate = await createApplication(ada, input({ appliedOn: "2027-01-02" }));
+    await moveApplication(ada, without, "applied", today);
+    await moveApplication(ada, withDate, "applied", today);
+    expect((await getApplication(ada, without))?.appliedOn).toBe(today);
+    expect((await getApplication(ada, withDate))?.appliedOn).toBe("2027-01-02");
+  });
+
+  it("changes nothing when the stage is the same", async () => {
+    const id = await createApplication(ada, input());
+    const before = await getApplication(ada, id);
+    expect(await moveApplication(ada, id, "preparing", today)).toBe(true);
+    expect(await getApplication(ada, id)).toEqual(before);
+  });
+
+  it("limits each stage on its own", async () => {
+    for (const role of ["a", "b", "c"]) await createApplication(ada, input({ role }));
+    await createApplication(ada, input({ role: "d", stage: "offer" }));
+    expect((await listBoard(ada, 2)).map((c) => c.role)).toEqual(["d", "c", "b"]);
+  });
+});
+
 describe("other accounts", () => {
   it("cannot see, change or delete an application", async () => {
     const id = await createApplication(ada, input());
@@ -121,8 +165,11 @@ describe("other accounts", () => {
     expect(await companyNames(grace)).toEqual([]);
     expect((await countByStage(grace)).preparing).toBe(0);
     expect(await updateApplication(grace, id, input({ role: "Taken over" }))).toBe(false);
+    expect(await moveApplication(grace, id, "offer", "2027-01-31")).toBe(false);
+    expect(await listBoard(grace)).toEqual([]);
     expect(await deleteApplication(grace, id)).toBe(false);
     expect((await getApplication(ada, id))?.role).toBe("Engineer");
+    expect(await countByStage(ada)).toMatchObject({ preparing: 1, offer: 0 });
   });
 
   it("cannot be linked to, even by a faulty query", async () => {

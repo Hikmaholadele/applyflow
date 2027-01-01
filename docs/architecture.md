@@ -17,6 +17,13 @@ Forms call server actions. An action finds the signed-in account (`requireUser`)
 
 Validation messages come from the server only. Forms work before the page's scripts have loaded; with scripts, they keep what was typed when something needs a correction (`src/components/use-form-action.ts`).
 
+## The board
+
+- A move shows at once (`useOptimistic`) and is saved in the background. `moveCard` in the browser follows the same rules as `moveApplication` on the server; if saving fails, the card goes back and a message says why.
+- Dragging uses dnd-kit, for mouse and touch only. Its keyboard mode is left out: every card has a Move button that opens a dialog with the stages, which takes fewer steps and also covers people who cannot drag.
+- Cards are ordered by their last change, like the list, so there is no position to store. Each column shows at most 50 cards and links to the list for the rest.
+- An application opened from the board carries `?from=board`, so saving, cancelling or deleting leads back there.
+
 ## Ownership of data
 
 - Every function in `src/server/` that reads or writes records takes the owner's id and includes it in the query. Another account's id gives the same answer as one that does not exist.
