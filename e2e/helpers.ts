@@ -44,6 +44,8 @@ export async function addApplication(page: Page, role: string, company: string) 
 }
 
 export async function expectAccessible(page: Page) {
+  // After moving within the app, Next.js puts the new title in place a moment after the page itself.
+  await expect(page).toHaveTitle(/ApplyFlow/);
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
