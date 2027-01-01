@@ -43,6 +43,41 @@ test("keeps what was typed when a field needs a correction", async ({ page, acco
   await expect(page.getByLabel("Stage", { exact: true })).toHaveValue("offer");
 });
 
+test("keeps what was typed when the server cannot be reached", async ({ page, account }) => {
+  expect(account.name).toBeTruthy();
+  await page.setViewportSize({ width: 320, height: 640 });
+  let offline = true;
+  await page.route("**/applications/**", (route) =>
+    offline && route.request().method() === "POST" ? route.abort() : route.continue(),
+  );
+  const noAnswer = page.getByText("There was no answer from the server.");
+
+  await page.goto("/applications/new");
+  await page.getByLabel("Role").fill("Designer");
+  await page.getByLabel("Company").fill("Acme");
+  await page.getByLabel("Stage", { exact: true }).selectOption("Offer");
+  await page.getByLabel("Notes").fill("Ask about the team.");
+  await page.getByRole("button", { name: "Add application" }).click();
+  await expect(noAnswer).toBeInViewport();
+  await expect(page.getByLabel("Notes")).toHaveValue("Ask about the team.");
+  await expect(page.getByLabel("Stage", { exact: true })).toHaveValue("offer");
+
+  offline = false;
+  await page.getByRole("button", { name: "Add application" }).click();
+  await expect(page.getByText("Added as Offer")).toBeVisible();
+  await expect(page.getByLabel("Notes")).toHaveValue("Ask about the team.");
+
+  offline = true;
+  await page.getByRole("button", { name: "Delete application" }).click();
+  const dialog = page.getByRole("dialog", { name: "Delete this application?" });
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await expect(dialog.getByText("There was no answer from the server.")).toBeVisible();
+  await expectAccessible(page);
+  offline = false;
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("No applications yet")).toBeVisible();
+});
+
 test("shows nothing of another account", async ({ page, account, browser }) => {
   expect(account.name).toBeTruthy();
   await addApplication(page, "Secret role", "Acme");

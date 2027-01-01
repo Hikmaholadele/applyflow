@@ -15,7 +15,7 @@ e2e/                Browser tests
 
 Forms call server actions. An action finds the signed-in account (`requireUser`), validates the form with a Zod schema from `src/lib/validation.ts`, and calls a function in `src/server/`. Those functions know nothing about forms or pages, which lets them be tested directly against a database.
 
-Validation messages come from the server only. Forms work before the page's scripts have loaded; with scripts, they keep what was typed when something needs a correction (`src/components/use-form-action.ts`).
+Validation messages come from the server only. Forms work before the page's scripts have loaded; with scripts, they keep what was typed when something needs a correction or the server cannot be reached (`src/components/use-form-action.ts`).
 
 ## The board
 

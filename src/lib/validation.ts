@@ -11,8 +11,18 @@ const email = z
   .max(254, "That email address is too long.")
   .pipe(z.email("Enter a valid email address."));
 
+/** Postgres cannot store the character with code 0, which copied text sometimes contains. It is invisible, so it is left out. */
+const withoutNull = (v: string) => v.replaceAll("\0", "");
+
+const text = (max: number) =>
+  z
+    .string()
+    .overwrite(withoutNull)
+    .trim()
+    .max(max, `Use at most ${max.toLocaleString("en")} characters.`);
+
 export const signUpSchema = z.object({
-  name: z.string().trim().min(1, "Enter your name.").max(100, "Use at most 100 characters."),
+  name: text(100).min(1, "Enter your name."),
   email,
   password: z
     .string()
@@ -25,11 +35,9 @@ export const signInSchema = z.object({
   password: z.string().min(1, "Enter your password.").max(1000, "That password is too long."),
 });
 
-const text = (max: number) => z.string().trim().max(max, `Use at most ${max.toLocaleString("en")} characters.`);
-
 /** An empty field means "not known" and is stored as null. */
 const optional = <T extends z.ZodType>(schema: T) =>
-  z.preprocess((v) => (v === undefined || (typeof v === "string" && v.trim() === "") ? null : v), schema.nullable());
+  z.preprocess((v) => (v === undefined || (typeof v === "string" && withoutNull(v).trim() === "") ? null : v), schema.nullable());
 
 /** Accepts what people type or paste: "55000", "55,000", "55 000". */
 const salary = z
@@ -45,6 +53,11 @@ const currency = z
   .trim()
   .toUpperCase()
   .refine((v) => currencies.has(v), "Enter a currency code, such as USD.");
+
+/** Typing "27" into a date field gives the year 0027. */
+const calendarDay = z.iso
+  .date("Enter a valid date.")
+  .refine((v) => v >= "1900-01-01", "Enter the year with four digits, such as 2027.");
 
 /** Only web addresses: this value ends up in a link. */
 const webUrl = text(2000).pipe(
@@ -67,7 +80,7 @@ export const applicationSchema = z
     salaryMin: optional(salary),
     salaryMax: optional(salary),
     salaryCurrency: optional(currency),
-    appliedOn: optional(z.iso.date("Enter a valid date.")),
+    appliedOn: optional(calendarDay),
     notes: text(20_000),
   })
   .superRefine((v, ctx) => {
