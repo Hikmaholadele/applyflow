@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #eceef3;
+  --border: #d9dce4;
+  /* Outlines of form fields need 3:1 against the page. */
+  --field: #858b9b;
+  --fg: #191c24;
+  --muted: #565c6b;
+  --accent: #3949ab;
+  --accent-hover: #2f3d92;
+  --accent-fg: #ffffff;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111318;
+    --surface: #191c23;
+    --surface-2: #252933;
+    --border: #31363f;
+    --field: #737a8a;
+    --fg: #e8eaf0;
+    --muted: #a2a8b6;
+    --accent: #a5b0f5;
+    --accent-hover: #bcc5fa;
+    --accent-fg: #12162b;
+    --danger: #f9857c;
+    --danger-soft: #3a1a18;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-field: var(--field);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
