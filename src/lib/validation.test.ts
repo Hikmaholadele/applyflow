@@ -51,6 +51,12 @@ describe("applicationSchema", () => {
     expect(parsed).toMatchObject({ company: "Acme Labs", salaryMin: 55000, salaryMax: 60000, salaryCurrency: "EUR" });
   });
 
+  it("leaves out the invisible character that the database cannot store", () => {
+    const parsed = applicationSchema.parse({ ...form, role: "Engi\0neer", company: "\0Acme", notes: "a\0b", source: "\0" });
+    expect(parsed).toMatchObject({ role: "Engineer", company: "Acme", notes: "ab", source: null });
+    expect(errorsOf({ role: "\0" })).toEqual({ role: "Enter the role." });
+  });
+
   it("asks for a role and a company", () => {
     expect(errorsOf({ role: " ", company: " " })).toEqual({ role: "Enter the role.", company: "Enter the company." });
   });
@@ -75,6 +81,10 @@ describe("applicationSchema", () => {
     expect(Object.keys(errors).sort()).toEqual(["appliedOn", "stage", "workMode"]);
   });
 });
+
+it.each(["0027-01-04", "0000-01-01"])("asks for the whole year instead of taking %s", (appliedOn) =>
+  expect(errorsOf({ appliedOn }).appliedOn).toMatch(/four digits/),
+);
 
 describe("account schemas", () => {
   it("treats an email address the same however it is typed", () => {

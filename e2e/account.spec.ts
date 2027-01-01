@@ -50,3 +50,18 @@ test("keeps the session cookie away from scripts", async ({ page, account }) => 
   const session = (await page.context().cookies()).find((c) => c.name.includes("session-token"));
   expect(session).toMatchObject({ httpOnly: true, sameSite: "Lax" });
 });
+
+test("signs in before the scripts of the page have loaded", async ({ account, browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const plain = await context.newPage();
+  await plain.goto("/sign-in");
+  await plain.getByLabel("Email").fill(account.email);
+  await plain.getByLabel("Password").fill("wrong");
+  await plain.getByRole("button", { name: "Sign in" }).click();
+  await expect(plain.getByText("That email and password do not match an account.")).toBeVisible();
+  await plain.getByLabel("Email").fill(account.email);
+  await plain.getByLabel("Password").fill(account.password);
+  await plain.getByRole("button", { name: "Sign in" }).click();
+  await expect(plain.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
+  await context.close();
+});

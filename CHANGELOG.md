@@ -11,3 +11,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Stage history: every move of an application is recorded with its time.
 - A list of applications, the most recently changed first, with a filter by stage.
 - `/api/health`, which reports whether the database and the session secret are set up.
+
+### Fixed
+
+- Forms keep what was typed when the server cannot be reached or fails, and say so. Before, an error page took their place and the text was lost. Deleting an application reports it in the dialog.
+- Text with an invisible null character, which copied text sometimes contains, no longer makes saving fail.
+- A date with a year such as 0027, which comes from typing only two digits, is no longer accepted.
