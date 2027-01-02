@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { requireUser } from "@/server/auth";
 import { signOutAction } from "../(auth)/actions";
+import { MainNav } from "./main-nav";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
@@ -14,11 +15,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-5xl in-[body:has([data-wide])]:max-w-none items-center justify-between gap-4 px-4 py-2">
+        <div className="mx-auto flex max-w-5xl in-[body:has([data-wide])]:max-w-none flex-wrap items-center gap-x-6 px-4 py-2">
           <Link href="/applications" className="font-semibold">
             ApplyFlow
           </Link>
-          <form action={signOutAction} className="flex min-w-0 items-center gap-3 text-sm">
+          <MainNav />
+          <form action={signOutAction} className="ml-auto flex min-w-0 items-center gap-3 text-sm">
             <span className="truncate text-muted">{user.name}</span>
             <button className="min-h-10 rounded-lg px-2 whitespace-nowrap underline">Sign out</button>
           </form>

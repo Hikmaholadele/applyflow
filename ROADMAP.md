@@ -5,7 +5,7 @@
 - [x] Email and password accounts
 - [x] Applications with stage history
 - [x] Board by stage, with drag and drop and keyboard moves
-- [ ] Companies and contacts
+- [x] Companies and contacts
 
 ## 2. Daily use
 

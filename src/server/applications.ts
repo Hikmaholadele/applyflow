@@ -1,8 +1,9 @@
 import "server-only";
-import { and, asc, count, desc, eq, lte, sql } from "drizzle-orm";
+import { and, count, desc, eq, lte, sql } from "drizzle-orm";
 import { STAGES, type Stage } from "@/lib/stages";
 import type { ApplicationInput } from "@/lib/validation";
-import { getDb, type Database } from "./db/client";
+import { companyIdFor } from "./companies";
+import { getDb, type Transaction } from "./db/client";
 import { applications, companies, stageEvents } from "./db/schema";
 
 /**
@@ -16,25 +17,7 @@ export const PAGE_SIZE = 50;
 /** The most cards the board shows in one column. */
 export const COLUMN_SIZE = 50;
 
-type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
-
 const owned = (userId: string, id: string) => and(eq(applications.userId, userId), eq(applications.id, id));
-
-/** Finds the company by name, ignoring case, or adds it. */
-async function companyIdFor(tx: Transaction, userId: string, name: string): Promise<string> {
-  // Insert first: two requests for the same new company then end up with one row.
-  const [added] = await tx
-    .insert(companies)
-    .values({ userId, name })
-    .onConflictDoNothing()
-    .returning({ id: companies.id });
-  if (added) return added.id;
-  const [existing] = await tx
-    .select({ id: companies.id })
-    .from(companies)
-    .where(and(eq(companies.userId, userId), eq(sql`lower(${companies.name})`, sql`lower(${name})`)));
-  return existing.id;
-}
 
 async function recordMove(tx: Transaction, userId: string, applicationId: string, fromStage: Stage, toStage: Stage) {
   // clock_timestamp: now() is when the transaction began, which can be before a move it waited for.
@@ -123,8 +106,8 @@ export async function getApplication(userId: string, id: string) {
 }
 
 /** One page of applications, the most recently changed first. */
-export async function listApplications(userId: string, options: { stage?: Stage; page?: number } = {}) {
-  const { stage, page = 1 } = options;
+export async function listApplications(userId: string, options: { stage?: Stage; companyId?: string; page?: number } = {}) {
+  const { stage, companyId, page = 1 } = options;
   const db = await getDb();
   return db
     .select({
@@ -141,7 +124,13 @@ export async function listApplications(userId: string, options: { stage?: Stage;
     })
     .from(applications)
     .innerJoin(companies, eq(companies.id, applications.companyId))
-    .where(and(eq(applications.userId, userId), stage && eq(applications.stage, stage)))
+    .where(
+      and(
+        eq(applications.userId, userId),
+        stage && eq(applications.stage, stage),
+        companyId ? eq(applications.companyId, companyId) : undefined,
+      ),
+    )
     .orderBy(desc(applications.updatedAt), desc(applications.id))
     .limit(PAGE_SIZE)
     .offset((page - 1) * PAGE_SIZE);
@@ -191,16 +180,4 @@ export async function countByStage(userId: string): Promise<Record<Stage, number
   const counts = Object.fromEntries(STAGES.map((s) => [s, 0])) as Record<Stage, number>;
   for (const row of rows) counts[row.stage] = row.count;
   return counts;
-}
-
-/** Names to suggest while typing a company. */
-export async function companyNames(userId: string): Promise<string[]> {
-  const db = await getDb();
-  const rows = await db
-    .select({ name: companies.name })
-    .from(companies)
-    .where(eq(companies.userId, userId))
-    .orderBy(asc(sql`lower(${companies.name})`))
-    .limit(500);
-  return rows.map((r) => r.name);
 }

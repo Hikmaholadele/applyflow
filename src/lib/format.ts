@@ -29,3 +29,13 @@ export function formatSalary(v: {
   if (max === null) return `From ${format(min)}`;
   return min === max ? format(min) : `${format(min)} to ${format(max)}`;
 }
+
+export const plural = (count: number, noun: string) => `${count.toLocaleString("en")} ${noun}${count === 1 ? "" : "s"}`;
+
+/** A link that calls the number, or null when there is none to call. Leaves out "(0)" after a country code and extensions. */
+export function phoneLink(phone: string): string | null {
+  const [number] = phone.trim().split(/[a-z,;/#]/i);
+  const international = number.startsWith("+");
+  const digits = (international ? number.replace("(0)", "") : number).replace(/\D/g, "");
+  return digits ? `tel:${international ? "+" : ""}${digits}` : null;
+}

@@ -64,14 +64,17 @@ const webUrl = text(2000).pipe(
   z.url({ protocol: /^https?$/, error: "Enter a web address that starts with http:// or https://." }),
 );
 
+// Runs of spaces would make two companies out of one.
+const companyName = (missing: string) =>
+  z
+    .string()
+    .transform((v) => v.replace(/\s+/g, " "))
+    .pipe(text(200).min(1, missing));
+
 export const applicationSchema = z
   .object({
     role: text(200).min(1, "Enter the role."),
-    // Runs of spaces would make two companies out of one.
-    company: z
-      .string()
-      .transform((v) => v.replace(/\s+/g, " "))
-      .pipe(text(200).min(1, "Enter the company.")),
+    company: companyName("Enter the company."),
     stage: z.enum(STAGES, "Choose a stage."),
     source: optional(text(100)),
     url: optional(webUrl),
@@ -93,6 +96,30 @@ export const applicationSchema = z
   });
 
 export type ApplicationInput = z.output<typeof applicationSchema>;
+
+export const companySchema = z.object({
+  name: companyName("Enter the name."),
+  website: optional(webUrl),
+  location: optional(text(200)),
+  notes: text(20_000),
+});
+
+export type CompanyInput = z.output<typeof companySchema>;
+
+export const contactSchema = z.object({
+  name: text(200).min(1, "Enter the name."),
+  company: companyName("Enter the company. An agency counts as one."),
+  role: optional(text(200)),
+  email: optional(text(254).pipe(z.email("Enter a valid email address."))),
+  phone: optional(text(50).pipe(z.string().regex(/\d/, "Enter a phone number."))),
+  url: optional(webUrl),
+  notes: text(20_000),
+});
+
+export type ContactInput = z.output<typeof contactSchema>;
+
+/** Shown above a form with problems. */
+export const CHECK_FIELDS = "Some fields need a correction.";
 
 export type FieldErrors = Record<string, string>;
 

@@ -35,13 +35,16 @@ Validation messages come from the server only. Forms work before the page's scri
 | --- | --- |
 | `users` | Accounts; email in lower case, password as a bcrypt hash |
 | `companies` | One row for each company name of an account, ignoring case |
+| `contacts` | People at companies |
+| `application_contacts` | Which contacts belong to which applications |
 | `applications` | One row per application, with its current stage |
 | `stage_events` | One row each time an application enters a stage |
 | `auth_rate_limits` | Counters for sign-in and sign-up attempts |
 
 - **Stages** are text with a check constraint. The list is in `src/lib/stages.ts`; changing it needs a migration.
 - **Stage changes** are written in the same transaction as the application, with the row locked, so the history has no gaps when two changes arrive at once.
-- **Companies** are found or added when an application is saved. A company stays when its last application is renamed or deleted.
+- **Companies** are found or added when an application is saved. A company stays when its last application is renamed or deleted, and can then be deleted itself, together with its contacts. While it has applications, the foreign key refuses that; saving an application holds a lock on its company, so the two cannot cross.
+- **Contacts** always have a company; a recruitment agency is one too. A contact can be linked to applications at any company.
 - **Dates applied** are calendar days without a time zone. Times in the history are stored in UTC and shown in the reader's time zone.
 
 ## Authentication

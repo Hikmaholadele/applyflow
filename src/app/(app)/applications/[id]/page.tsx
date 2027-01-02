@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DeleteButton } from "@/components/delete-button";
 import { LocalTime } from "@/components/local-time";
 import { StageBadge, cardStyles } from "@/components/ui";
 import { STAGE_LABELS } from "@/lib/stages";
 import { isUuid } from "@/lib/validation";
-import { companyNames, getApplication } from "@/server/applications";
+import { getApplication } from "@/server/applications";
 import { requireUser } from "@/server/auth";
-import { deleteAction, updateAction } from "../actions";
+import { companyNames } from "@/server/companies";
+import { contactsOfApplication, linkableContacts } from "@/server/contacts";
+import { deleteAction, linkContactAction, unlinkContactAction, updateAction } from "../actions";
 import { ApplicationForm } from "../application-form";
 import { viewUrl } from "../view-url";
-import { DeleteButton } from "./delete-button";
+import { ApplicationContacts } from "./contacts";
 
 export const metadata: Metadata = { title: "Application" };
 
@@ -21,6 +25,11 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
   const application = isUuid(id) ? await getApplication(user.id, id) : null;
   if (!application) notFound();
   const { history } = application;
+  const [companies, contacts, linkable] = await Promise.all([
+    companyNames(user.id),
+    contactsOfApplication(user.id, id),
+    linkableContacts(user.id, application),
+  ]);
 
   return (
     <>
@@ -28,7 +37,9 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold wrap-anywhere">{application.role}</h1>
           <p className="text-muted wrap-anywhere">
-            {application.company}
+            <Link href={`/companies/${application.companyId}`} className="text-accent underline">
+              {application.company}
+            </Link>
             {application.url && (
               <>
                 {" · "}
@@ -45,10 +56,18 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
         <ApplicationForm
           action={updateAction.bind(null, id, from)}
           application={application}
-          companies={await companyNames(user.id)}
+          companies={companies}
           back={back}
         />
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
+          <ApplicationContacts
+            applicationId={id}
+            company={application.company}
+            contacts={contacts}
+            linkable={linkable}
+            link={linkContactAction.bind(null, id)}
+            unlink={unlinkContactAction.bind(null, id)}
+          />
           <section aria-labelledby="history" className={`${cardStyles} p-4`}>
             <h2 id="history" className="mb-3 font-semibold">
               Stage history
@@ -64,7 +83,11 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
               ))}
             </ol>
           </section>
-          <DeleteButton action={deleteAction.bind(null, id, from)} />
+          <DeleteButton
+            noun="application"
+            warning="Its notes and stage history are deleted too."
+            action={deleteAction.bind(null, id, from)}
+          />
         </div>
       </div>
     </>

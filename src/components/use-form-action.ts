@@ -33,7 +33,8 @@ export function useFormAction(action: (state: FormState, data: FormData) => Prom
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-    const data = new FormData(event.currentTarget);
+    // With the button, whose value can say what the form is about.
+    const data = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
     startTransition(async () => {
       let next: FormState;
       try {

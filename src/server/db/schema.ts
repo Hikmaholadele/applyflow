@@ -7,6 +7,7 @@ import {
   index,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -57,6 +58,9 @@ export const companies = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     userId: userId(),
     name: text("name").notNull(),
+    website: text("website"),
+    location: text("location"),
+    notes: text("notes").notNull().default(""),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -123,5 +127,57 @@ export const stageEvents = pgTable(
       foreignColumns: [applications.userId, applications.id],
     }).onDelete("cascade"),
     index("stage_events_application_idx").on(t.userId, t.applicationId, t.at),
+  ],
+);
+
+/** People at a company: recruiters, hiring managers, referrals. An agency is a company too. */
+export const contacts = pgTable(
+  "contacts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    companyId: uuid("company_id").notNull(),
+    name: text("name").notNull(),
+    /** What the person does there, such as "Recruiter". */
+    role: text("role"),
+    email: text("email"),
+    phone: text("phone"),
+    url: text("url"),
+    notes: text("notes").notNull().default(""),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("contacts_user_id_id_key").on(t.userId, t.id),
+    foreignKey({
+      name: "contacts_company_fk",
+      columns: [t.userId, t.companyId],
+      foreignColumns: [companies.userId, companies.id],
+    }).onDelete("cascade"),
+    index("contacts_company_idx").on(t.userId, t.companyId),
+  ],
+);
+
+/** The people involved in an application. They can be from another company, such as an agency. */
+export const applicationContacts = pgTable(
+  "application_contacts",
+  {
+    userId: userId(),
+    applicationId: uuid("application_id").notNull(),
+    contactId: uuid("contact_id").notNull(),
+  },
+  (t) => [
+    primaryKey({ name: "application_contacts_pkey", columns: [t.userId, t.applicationId, t.contactId] }),
+    foreignKey({
+      name: "application_contacts_application_fk",
+      columns: [t.userId, t.applicationId],
+      foreignColumns: [applications.userId, applications.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "application_contacts_contact_fk",
+      columns: [t.userId, t.contactId],
+      foreignColumns: [contacts.userId, contacts.id],
+    }).onDelete("cascade"),
+    index("application_contacts_contact_idx").on(t.userId, t.contactId),
   ],
 );
