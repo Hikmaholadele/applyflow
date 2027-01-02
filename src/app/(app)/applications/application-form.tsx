@@ -11,12 +11,14 @@ import type { ApplicationInput } from "@/lib/validation";
 interface Props {
   action: (state: FormState, data: FormData) => Promise<FormState>;
   application?: ApplicationInput;
+  /** Filled in for a new application. */
+  company?: string;
   companies: string[];
   /** Where "Cancel" leads. */
   back?: string;
 }
 
-export function ApplicationForm({ action, application, companies, back = "/applications" }: Props) {
+export function ApplicationForm({ action, application, company, companies, back = "/applications" }: Props) {
   const { state, pending, form } = useFormAction(action);
   const errors = state.errors ?? {};
   const [appliedOn, setAppliedOn] = useState(application?.appliedOn ?? "");
@@ -37,7 +39,7 @@ export function ApplicationForm({ action, application, companies, back = "/appli
           required
           list="companies"
           autoComplete="off"
-          defaultValue={application?.company}
+          defaultValue={application?.company ?? company}
           error={errors.company}
         />
         <datalist id="companies">

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { StageBadge, buttonStyles, cardStyles } from "@/components/ui";
+import { PageLinks, pageOf } from "@/components/pages";
+import { StageBadge, cardStyles } from "@/components/ui";
 import { formatDay, formatSalary } from "@/lib/format";
 import { STAGES, STAGE_LABELS, WORK_MODE_LABELS, isStage, type Stage } from "@/lib/stages";
 import { PAGE_SIZE, countByStage, listApplications } from "@/server/applications";
@@ -24,9 +25,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
   const counts = await countByStage(user.id);
   const all = STAGES.reduce((sum, s) => sum + counts[s], 0);
   const total = stage ? counts[stage] : all;
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  // Anything that is not a page of this list shows the nearest one that is.
-  const page = Math.min(pages, Math.max(1, Math.trunc(Number(params.page)) || 1));
+  const { page, pages } = pageOf(params.page, total, PAGE_SIZE);
   const rows = await listApplications(user.id, { stage, page });
 
   const filters = [
@@ -88,23 +87,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
             </ul>
           )}
 
-          {pages > 1 && (
-            <nav aria-label="Pages" className="mt-4 flex items-center justify-center gap-4 text-sm">
-              {page > 1 && (
-                <Link href={listUrl(stage, page - 1)} className={buttonStyles.secondary}>
-                  Previous
-                </Link>
-              )}
-              <span>
-                Page {page} of {pages}
-              </span>
-              {page < pages && (
-                <Link href={listUrl(stage, page + 1)} className={buttonStyles.secondary}>
-                  Next
-                </Link>
-              )}
-            </nav>
-          )}
+          <PageLinks page={page} pages={pages} url={(n) => listUrl(stage, n)} />
         </>
       )}
     </>

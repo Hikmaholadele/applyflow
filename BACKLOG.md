@@ -5,8 +5,8 @@ Ordered by priority. Shipped items are ticked here and described in [CHANGELOG.m
 - [x] Email and password accounts with rate limiting
 - [x] Applications: create, list, edit, delete, stage history
 - [x] Board: columns by stage, drag and drop, and the same moves from the keyboard
-- [ ] Companies: list, details, notes, and their applications
-- [ ] Contacts at companies, linked to applications
+- [x] Companies: list, details, notes, and their applications
+- [x] Contacts at companies, linked to applications
 - [ ] Listings: save a job description and its link, convert it to an application
 - [ ] Tags on applications
 - [ ] Filters: stage, company, source, date range, tags and salary, combined and saved as views; text search

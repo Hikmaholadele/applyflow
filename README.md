@@ -15,6 +15,8 @@ Job searches live in spreadsheets, inboxes and calendars. Follow-ups are missed,
 - **Stage history**: every move through the pipeline is recorded with its time.
 - **Board**: a column for each stage. Drag a card, or use its Move button from the keyboard or with single taps.
 - **List**: most recently changed first, filtered by stage.
+- **Companies**: website, location and notes, with their applications and contacts together on one page.
+- **Contacts**: the people you talk to, how to reach them, and the applications they are involved in.
 - **Responsive**: works from 320 pixels wide, in light and dark themes that follow the system setting.
 
 ## Quick start

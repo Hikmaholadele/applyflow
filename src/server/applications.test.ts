@@ -1,9 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { ApplicationInput } from "@/lib/validation";
 import {
   PAGE_SIZE,
-  companyNames,
   countByStage,
   createApplication,
   deleteApplication,
@@ -13,33 +11,10 @@ import {
   moveApplication,
   updateApplication,
 } from "./applications";
+import { companyNames } from "./companies";
 import { getDb } from "./db/client";
 import { applications, companies, stageEvents, users } from "./db/schema";
-
-const input = (changes: Partial<ApplicationInput> = {}): ApplicationInput => ({
-  role: "Engineer",
-  company: "Acme",
-  stage: "preparing",
-  source: null,
-  url: null,
-  location: null,
-  workMode: null,
-  salaryMin: null,
-  salaryMax: null,
-  salaryCurrency: null,
-  appliedOn: null,
-  notes: "",
-  ...changes,
-});
-
-async function newUser(): Promise<string> {
-  const db = await getDb();
-  const [user] = await db
-    .insert(users)
-    .values({ email: `${crypto.randomUUID()}@example.com`, name: "Ada", passwordHash: "-" })
-    .returning();
-  return user.id;
-}
+import { applicationInput as input, newUser } from "./testing";
 
 let ada: string;
 let grace: string;

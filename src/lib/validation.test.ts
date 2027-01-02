@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applicationSchema, fieldErrors, signInSchema, signUpSchema } from "./validation";
+import { applicationSchema, companySchema, contactSchema, fieldErrors, signInSchema, signUpSchema } from "./validation";
 
 /** What the form sends when only the required fields are filled in. */
 const form = {
@@ -96,5 +96,40 @@ describe("account schemas", () => {
     expect(signUpSchema.safeParse({ ...account, password: "a".repeat(72) }).success).toBe(true);
     expect(signUpSchema.safeParse({ ...account, password: "é".repeat(37) }).success).toBe(false);
     expect(signUpSchema.safeParse({ ...account, password: "short" }).success).toBe(false);
+  });
+});
+
+describe("companySchema and contactSchema", () => {
+  const contact = { name: "Rita", company: "Acme", role: "", email: "", phone: "", url: "", notes: "" };
+
+  it("store empty fields as not known and tidy the company's name", () => {
+    expect(companySchema.parse({ name: " Acme  Labs ", website: "", location: " ", notes: "" })).toEqual({
+      name: "Acme Labs",
+      website: null,
+      location: null,
+      notes: "",
+    });
+    expect(contactSchema.parse({ ...contact, company: "Acme  Labs" })).toEqual({
+      name: "Rita",
+      company: "Acme Labs",
+      role: null,
+      email: null,
+      phone: null,
+      url: null,
+      notes: "",
+    });
+  });
+
+  it("refuse what would make a broken or dangerous link", () => {
+    const result = contactSchema.safeParse({
+      ...contact,
+      email: "rita@example.com?bcc=eve@example.com",
+      phone: "later",
+      url: "javascript:alert(1)",
+    });
+    expect(Object.keys(fieldErrors(result.error!)).sort()).toEqual(["email", "phone", "url"]);
+    expect(companySchema.safeParse({ name: "Acme", website: "javascript:alert(1)", location: "", notes: "" }).success).toBe(
+      false,
+    );
   });
 });
